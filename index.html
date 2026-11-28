@@ -647,6 +647,7 @@ Thank you,
   </div></div>
   <section class="block"><div class="wrap" style="max-width:560px">
     <div class="notice" role="note"><p><strong>Test version.</strong> Please use a made-up name and an email you can open. Do not use a real family's details.</p></div>
+    <div class="notice" id="test-note" role="note"><p><strong>Test site.</strong> All information here is made up. Try these sample accounts (password <strong>TestPass123!</strong>): <strong>rls.parent1@portal-test.invalid</strong> or <strong>rls.parent2@portal-test.invalid</strong> see one family's files. <strong>rls.admin@portal-test.invalid</strong> sees every family. You can also create your own account.</p></div>
     <div class="notice" id="demo-note" role="note" style="display:none"><p><strong>Preview mode.</strong> Nothing here is saved. Try these sample accounts (password <strong>demo1234</strong>): <strong>parent@demo.test</strong> sees one family's files. <strong>admin@demo.test</strong> sees every family. You can also create your own account.</p></div>
     <div class="tabs" role="group" aria-label="Sign in or request an account">
       <button type="button" id="mode-in" aria-pressed="true">Sign in</button>
@@ -2388,7 +2389,7 @@ Thank you,
     document.getElementById("l-date").focus();
   });
   document.getElementById("su-show").addEventListener("change",function(){document.getElementById("su-pass").type=this.checked?"text":"password";});
-  if(DEMO)document.getElementById("demo-note").style.display="block";
+  if(DEMO){document.getElementById("demo-note").style.display="block";document.getElementById("test-note").style.display="none";}
   loadSession();
   if(/type=recovery/.test(location.hash)){
     var hp=new URLSearchParams(location.hash.slice(1));
