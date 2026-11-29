@@ -2020,6 +2020,7 @@ Thank you,
   // admin
   function loadAdmin(){
     if(!profile||profile.role!=="admin")return;
+    resetAdminView();
     var box=document.getElementById("fam-list");box.innerHTML=skel("table",4);document.getElementById("req-box").innerHTML=skel("cards",2);
     Promise.all([
       rest("profiles?select=id,full_name,email,created_at&role=eq.parent&status=eq.approved&order=created_at.desc&limit=500"),
@@ -2153,20 +2154,28 @@ Thank you,
     var d=adminData,f=d.fams[i];curFam=f;
     var ins=d.intakes.filter(function(x){return x.user_id===f.id;}),ms=d.meets.filter(function(x){return x.user_id===f.id;});
     famFiles=d.files.filter(function(x){return x.user_id===f.id;});famIns=ins;famMeets=ms;famKids=kidsFrom(ins);
-    var h="<h2>"+esc(f.full_name||"(no name)")+"</h2><p>"+esc(f.email||"")+"</p><p><button class='btn secondary sm' type='button' id='fam-back'>Back to all families</button></p>";
+    var h="<p style='margin:0 0 1.5rem'><button class='btn secondary sm' type='button' id='fam-back'>&larr; Back to all families</button></p>";
     var pk=kidsFrom(ins);
     h+="<h3>Plan for each child</h3>"+(pk.length?pk.map(function(k,j){var t=planFor(d.plans,f.id,k);var pa=planAt(d.plans,f.id,k);return "<div class='card' style='margin-bottom:1rem'><p>"+esc(k)+": <strong>"+esc(tierText(t))+"</strong></p><p><small class='tier-at'>"+(pa?"Last changed "+esc(fmtDate(pa)):"Not set yet")+"</small></p><div class='field'><label for='tier-"+j+"'>Assign a plan for "+esc(k)+"</label><select id='tier-"+j+"'><option value=''"+(t?"":" selected")+">Undecided</option>"+Object.keys(TIERS).map(function(x){return "<option value='"+x+"'"+(t===x?" selected":"")+">"+esc(TIERS[x])+"</option>";}).join("")+"</select></div><p><button class='btn sm' type='button' data-tier='"+j+"'>Save plan for "+esc(k)+"</button> <span id='tier-s-"+j+"' role='status' aria-live='polite'></span></p></div>";}).join(""):"<p>No child has been named in an intake yet.</p>");
     h+="<h3>Intake answers</h3>"+(ins.length?ins.map(function(x,k){return "<div class='card' style='margin-bottom:1rem'><p><small>Sent "+esc(fmtDate(x.created_at))+"</small></p>"+dl([["Parent",x.name],["Email",x.email],["Phone",x.phone],["Child",x.child],["Age",x.child_age],["Grade",x.child_grade],["State",x.state],["Where they are",x.plan],["Papers on hand",x.docs],["Best contact",x.contact],["What is going on",x.story]])+"</div>";}).join(""):"<p>No intake yet.</p>");
     h+="<h3>Meeting requests</h3>"+(ms.length?ms.map(function(x,k){return "<div class='card' style='margin-bottom:1rem'><p><small>Sent "+esc(fmtDate(x.created_at))+"</small></p>"+dl([["Status",mtStatusText(x)],["Parent",x.m_name],["Email",x.m_email],["Phone",x.m_phone],["About which child",x.m_child],["How they would like to meet",x.m_method],["Topic",x.m_type],["School meeting date",x.m_date],["Free times",x.m_days],["Notes",x.m_notes]])+"<p><button class='btn secondary sm' type='button' data-delmt='"+k+"'>Delete this request</button></p></div>";}).join(""):"<p>No requests yet.</p>");
     h+="<h3>Files</h3><ul class='filelist' id='fam-files'>"+(famFiles.length?famFiles.map(function(x,k){return fileRow(x,k,true,true);}).join(""):"<li>No files yet.</li>")+"</ul>";
     h+="<div class='field'><label for='fam-folder'>Add a file for this family. Choose a folder</label><select id='fam-folder'><option>Evaluations</option><option>IEPs and 504 plans</option><option>Notices from the school</option><option>Emails and letters</option><option>Outside reports</option><option>From Amy</option></select></div><div class='field'><label for='fam-child'>Which child are the files for?</label><select id='fam-child'><option value=''>Whole family</option>"+famKidNames(ins).map(function(k){return "<option>"+esc(k)+"</option>";}).join("")+"</select></div><div class='field'><label for='fam-input'>Choose files</label><input id='fam-input' type='file' multiple></div><p id='fam-status' class='authmsg' role='status'></p>";
-    var box=document.getElementById("fam-detail");box.innerHTML=h;box.style.display="block";document.getElementById("fam-list").style.display="none";box.setAttribute("tabindex","-1");box.focus();
+    var box=document.getElementById("fam-detail");box.innerHTML=h;box.style.display="block";document.getElementById("fam-list").style.display="none";
+    ["att-box","req-box","bk-box"].forEach(function(id){document.getElementById(id).style.display="none";});
+    var ph=document.querySelector("#view-admin .pagehead");ph.querySelector("h1").textContent=f.full_name||"(no name)";ph.querySelector("p").textContent=f.email||"";
+    box.setAttribute("tabindex","-1");box.focus({preventScroll:true});
   }
   function famKidNames(ins){var seen={},o=[];ins.slice().reverse().forEach(function(r){(r.child||"").split(/[,;]+/).forEach(function(c){c=c.trim();if(c&&!seen[c]){seen[c]=1;o.push(c);}});});return o;}
-  function closeFamily(){document.getElementById("fam-detail").style.display="none";document.getElementById("fam-list").style.display="block";loadAdmin();}
+  function resetAdminView(){
+    curFam=null;document.getElementById("fam-detail").style.display="none";document.getElementById("fam-list").style.display="block";
+    ["att-box","req-box","bk-box"].forEach(function(id){document.getElementById(id).style.display="";});
+    var ph=document.querySelector("#view-admin .pagehead");ph.querySelector("h1").textContent="Admin: all families";ph.querySelector("p").textContent="See every family's answers and files in one place.";
+  }
+  function closeFamily(){resetAdminView();loadAdmin();document.getElementById("fam-list").scrollIntoView({block:"start"});}
   document.getElementById("fam-list").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;
-    if(b.hasAttribute("data-fam"))openFamily(+b.getAttribute("data-fam"));
+    if(b.hasAttribute("data-fam")){openFamily(+b.getAttribute("data-fam"));window.scrollTo(0,0);var h1=document.querySelector("#view-admin .pagehead h1");if(h1)h1.focus({preventScroll:true});}
   });
   document.getElementById("fam-detail").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;
